@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
-import { showBlood, initials } from '../lib/utils'
+import { showBlood, initials, nextEligible, fmtDate } from '../lib/utils'
 import { ROUTES } from '../routes'
 
 export default function SearchDonor() {
@@ -29,8 +29,15 @@ export default function SearchDonor() {
       .limit(50)
     setLoading(false)
     if (error) return showToast(error.message, 'error')
-    setResults(data ?? [])
-  }, [showToast])
+    // Never show the currently logged-in donor in their own donor search.
+    // Only show donors who have completed the 90-day recovery interval.
+    const eligible = (data ?? []).filter((d) => {
+      const isSelf = d.user_id === user?.id || d.id === profile?.id || d.user_id === profile?.id
+      const eligibility = nextEligible(d.last_donated)
+      return !isSelf && eligibility.days === 0
+    })
+    setResults(eligible)
+  }, [showToast, user?.id, profile?.id])
 
   useEffect(() => { search('', '') }, [search])
 
@@ -70,7 +77,7 @@ export default function SearchDonor() {
           </nav>
           <div style={{ background: 'var(--red)', padding: '22px 28px', color: '#fff' }}>
               <h2 style={{ fontSize: '20px', fontWeight: '800', marginBottom: '2px' }}>Search Blood Donors</h2>
-              <p style={{ fontSize: '13px', opacity: '0.85' }}>Filter by blood group and city to find available donors near you</p>
+              <p style={{ fontSize: '13px', opacity: '0.85' }}>Only eligible donors are shown. Donors become eligible 90 days after their last donation.</p>
           </div>
           <div className="search-filters">
               <div className="filter-group"><div className="filter-label">Blood Group</div>
@@ -101,7 +108,11 @@ export default function SearchDonor() {
                         <div className="donor-meta">
                             <span>{d.city}</span>
                             <span><span className={d.is_available ? 'available-dot' : 'unavailable-dot'}></span>{d.is_available ? 'Available' : 'Not available'}</span>
-                            {d.last_donated && <span>Last donated: {d.last_donated}</span>}
+                            <span>Last donation: {d.last_donated ? fmtDate(d.last_donated) : 'No previous donation'}</span>
+                            <span>Next eligible: {nextEligible(d.last_donated).days === 0 ? 'Eligible now' : fmtDate(nextEligible(d.last_donated).date)}</span>
+                            {d.address && <span>Address: {d.address}</span>}
+                            {d.antigen && <span>Antigen: {d.antigen}</span>}
+                            {d.antibody && <span>Antibody: {d.antibody}</span>}
                         </div>
                     </div>
                     <div className="donor-actions">

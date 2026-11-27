@@ -27,8 +27,8 @@ export default function App() {
         <Route path={ROUTES['home']} element={<Home />} />
         <Route path={ROUTES['login']} element={<Login />} />
         <Route path={ROUTES['register']} element={<Register />} />
-        <Route path={ROUTES['search']} element={<SearchDonor />} />
-        <Route path={ROUTES['donor-stock']} element={<BloodGroups />} />
+        <Route path={ROUTES['search']} element={<ProtectedRoute><SearchDonor /></ProtectedRoute>} />
+        <Route path={ROUTES['donor-stock']} element={<ProtectedRoute><BloodGroups /></ProtectedRoute>} />
         <Route path={ROUTES['emergency']} element={<Emergency />} />
         <Route path={ROUTES['about']} element={<About />} />
 

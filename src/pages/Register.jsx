@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { normalizeBlood } from '../lib/utils'
 import { ROUTES } from '../routes'
 
-const EMPTY = { name: '', email: '', father: '', mother: '', blood: '', antigen: '', antibody: '', phone: '', city: '', address: '', password: '', confirm: '' }
+const EMPTY = { name: '', email: '', father: '', mother: '', blood: '', antigen: '', antibody: '', phone: '', city: '', address: '', last_donated: '', password: '', confirm: '' }
 
 export default function Register() {
   const navigate = useNavigate()
@@ -39,6 +39,7 @@ export default function Register() {
           phone: form.phone.trim(),
           city: form.city.trim(),
           address: form.address.trim(),
+          last_donated: form.last_donated || null,
         },
       },
     })
@@ -47,10 +48,13 @@ export default function Register() {
       return showToast(error.message, 'error')
     }
 
-    if (data.session && (form.antigen.trim() || form.antibody.trim())) {
-      await supabase.from('profiles')
-        .update({ antigen: form.antigen.trim(), antibody: form.antibody.trim() })
-        .eq('user_id', data.user.id)
+    if (data.session && (form.antigen.trim() || form.antibody.trim() || form.last_donated)) {
+      const extra = {}
+      if (form.antigen.trim()) extra.antigen = form.antigen.trim()
+      if (form.antibody.trim()) extra.antibody = form.antibody.trim()
+      if (form.last_donated) extra.last_donated = form.last_donated
+      const { error: profileError } = await supabase.from('profiles').update(extra).eq('user_id', data.user.id)
+      if (profileError) showToast(`Profile created, but extra donor details could not be saved: ${profileError.message}`, 'error')
     }
     setBusy(false)
 
@@ -108,6 +112,7 @@ export default function Register() {
                           <div className="form-group" style={{ margin: '0' }}><label className="form-label">City / District <span className="required">*</span></label><input className="form-input" placeholder="e.g. Khulna" value={form.city} onChange={set('city')} /></div>
                       </div>
                       <div className="form-group"><label className="form-label">Full Address</label><input className="form-input" placeholder="House no, Road, Area, District" value={form.address} onChange={set('address')} /></div>
+                      <div className="form-group"><label className="form-label">Last Blood Donation Date</label><input className="form-input" type="date" max={new Date().toISOString().slice(0, 10)} value={form.last_donated} onChange={set('last_donated')} /><small style={{ color: 'var(--gray-600)' }}>If you have never donated blood, leave this blank.</small></div>
                       <div className="form-row" style={{ marginBottom: '0' }}>
                           <div className="form-group" style={{ margin: '0' }}><label className="form-label">Password <span className="required">*</span></label><input type="password" className="form-input" placeholder="Create a strong password" value={form.password} onChange={set('password')} /></div>
                           <div className="form-group" style={{ margin: '0' }}><label className="form-label">Confirm Password <span className="required">*</span></label><input type="password" className="form-input" placeholder="Repeat your password" value={form.confirm} onChange={set('confirm')} /></div>

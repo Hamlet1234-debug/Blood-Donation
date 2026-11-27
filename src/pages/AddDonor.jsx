@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import AdminLayout from '../components/AdminLayout'
 import { ROUTES } from '../routes'
 
-const EMPTY = { name: '', email: '', father: '', mother: '', blood: '', antigen: '', antibody: '', contact: '', city: '', address: '' }
+const EMPTY = { name: '', email: '', father: '', mother: '', blood: '', antigen: '', antibody: '', contact: '', city: '', address: '', last_donated: '' }
 
 export default function AddDonor() {
   const navigate = useNavigate()
@@ -35,6 +35,7 @@ export default function AddDonor() {
       phone: form.contact.trim(),
       city: form.city.trim(),
       address: form.address.trim() || null,
+      last_donated: form.last_donated || null,
     })
     setBusy(false)
     if (error) return showToast(error.message, 'error')
@@ -83,6 +84,7 @@ export default function AddDonor() {
                   <div className="form-group" style={{ margin: '0' }}><label className="form-label">City / District <span className="required">*</span></label><input className="form-input" value={form.city} onChange={set('city')} placeholder="e.g. Khulna" /></div>
               </div>
               <div className="form-group"><label className="form-label">Full Address</label><input className="form-input" value={form.address} onChange={set('address')} placeholder="House no, Road, Area, District" /></div>
+              <div className="form-group"><label className="form-label">Last Blood Donation Date</label><input className="form-input" type="date" max={new Date().toISOString().slice(0, 10)} value={form.last_donated} onChange={set('last_donated')} /><small style={{ color: 'var(--gray-600)' }}>Leave blank if the donor has never donated.</small></div>
               <div style={{ marginTop: '24px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                   <button className="btn btn-gray" style={{ flex: '1' }} onClick={() => go('donor-mgmt')}>Cancel</button>
                   <button className="btn btn-primary" style={{ flex: '2' }} onClick={handleAddDonor} disabled={busy}>{busy ? 'Adding...' : '➕ Add Donor'}</button>
