@@ -4,6 +4,7 @@ import { ROUTES } from '../routes'
 
 const SECTIONS = [
   ['Dashboard', [['admin-dash', 'Dashboard']]],
+  ['Account', [['my-profile', 'My Profile']]],
   ['Manage', [
     ['donor-mgmt', 'All Donors'],
     ['add-donor', 'Add New Donor'],

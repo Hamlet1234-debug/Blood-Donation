@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import DonorLayout from '../components/DonorLayout'
+import AdminLayout from '../components/AdminLayout'
 import { showBlood, initials, fmtDate, nextEligible } from '../lib/utils'
 
 const toForm = (p) => ({
@@ -20,7 +21,8 @@ const toForm = (p) => ({
 
 export default function MyProfile() {
   const { showToast } = useApp()
-  const { user, profile, refreshProfile } = useAuth()
+  const { user, profile, refreshProfile, isAdmin } = useAuth()
+  const Layout = isAdmin ? AdminLayout : DonorLayout
 
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState(null)
@@ -36,7 +38,7 @@ export default function MyProfile() {
   }, [profile])
 
   if (!profile || !form) {
-    return <DonorLayout active="my-profile"><div className="card">Profile paoa jay nai. Abar login koro.</div></DonorLayout>
+    return <Layout active="my-profile"><div className="card">Profile paoa jay nai. Abar login koro.</div></Layout>
   }
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
@@ -83,7 +85,7 @@ export default function MyProfile() {
   )
 
   return (
-    <DonorLayout active="my-profile">
+    <Layout active="my-profile">
       <div className="profile-hero">
           <div className="profile-avatar-large">{initials(profile.full_name)}</div>
           <div className="profile-hero-info">
@@ -161,6 +163,6 @@ export default function MyProfile() {
               ))}
           </div>
       </div>
-    </DonorLayout>
+    </Layout>
   )
 }

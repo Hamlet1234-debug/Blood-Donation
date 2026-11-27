@@ -5,6 +5,8 @@ import { ROUTES } from './routes'
 
 import Home from './pages/Home'
 import Login from './pages/Login'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 import Register from './pages/Register'
 import DonorDashboard from './pages/DonorDashboard'
 import MyProfile from './pages/MyProfile'
@@ -26,6 +28,8 @@ export default function App() {
       <Routes>
         <Route path={ROUTES['home']} element={<Home />} />
         <Route path={ROUTES['login']} element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path={ROUTES['register']} element={<Register />} />
         <Route path={ROUTES['search']} element={<ProtectedRoute><SearchDonor /></ProtectedRoute>} />
         <Route path={ROUTES['donor-stock']} element={<ProtectedRoute><BloodGroups /></ProtectedRoute>} />
