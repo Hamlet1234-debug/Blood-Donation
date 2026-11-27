@@ -1,10 +1,12 @@
 import { useNavigate } from 'react-router-dom'
-import { useApp } from '../context/AppContext'
+import { useAuth } from '../context/AuthContext'
 import { ROUTES } from '../routes'
 
 export default function Home() {
   const navigate = useNavigate()
-  const { showToast } = useApp()
+  const { user, profile, loading } = useAuth()
+  const isLoggedIn = !!user
+  const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'My Account'
   const go = (page) => { navigate(ROUTES[page]); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
   return (
@@ -19,8 +21,17 @@ export default function Home() {
                   <a href="#" onClick={(e) => { e.preventDefault(); go('about') }}>About</a>
               </div>
               <div className="nav-btns">
-                  <button className="btn btn-outline btn-sm" onClick={() => go('login')}>Login</button>
-                  <button className="btn btn-primary btn-sm" onClick={() => go('register')}>Register as Donor</button>
+                  {isLoggedIn ? (
+                    <button className="btn btn-outline btn-sm" onClick={() => go('my-profile')} aria-label="Open my profile" title="My Profile" style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
+                      <span style={{ fontWeight: 600, color: 'var(--gray-800)' }}>{displayName}</span>
+                      <span aria-hidden="true" style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#FEF2F2', color: '#DC2626', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }}>♙</span>
+                    </button>
+                  ) : !loading && (
+                    <>
+                      <button className="btn btn-outline btn-sm" onClick={() => go('login')}>Login</button>
+                      <button className="btn btn-primary btn-sm" onClick={() => go('register')}>Register as Donor</button>
+                    </>
+                  )}
               </div>
           </nav>
           <div className="hero">
