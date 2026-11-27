@@ -1,0 +1,11 @@
+PROFILE PHOTO + ABOUT NAVBAR SETUP
+
+1. Open Supabase Dashboard > SQL Editor and run supabase/profile-photo-setup.sql.
+2. IMPORTANT: the Search Donor page reads from the existing public_donors view.
+   Add `p.avatar_url` to that view's SELECT list (where `p` is the profiles table alias).
+   If the view selects from profiles without an alias, add `avatar_url` to its SELECT list.
+   The existing view definition is project-specific, so this ZIP does not replace it blindly.
+3. Deploy the updated app. Users can then upload a JPG/PNG/WebP/GIF up to 3 MB from My Profile.
+4. Photos appear in My Profile, Search Donors, and the Admin donor list. About navbar shows the logged-in user's name and photo/profile avatar instead of Login/Register.
+
+If a storage policy already exists with the same policy name, remove/rename the old policy before rerunning the SQL.

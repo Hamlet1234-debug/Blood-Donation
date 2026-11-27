@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import { showBlood, initials, nextEligible, fmtDate } from '../lib/utils'
 import { ROUTES } from '../routes'
+import Avatar from '../components/Avatar'
 
 export default function SearchDonor() {
   const navigate = useNavigate()
@@ -102,7 +103,7 @@ export default function SearchDonor() {
               {!loading && results.length === 0 && <div style={{ padding: 20 }}>Kono donor paoa jay nai.</div>}
               {results.map((d) => (
                 <div className="donor-card" key={d.id} style={d.is_available ? undefined : { opacity: '0.65' }}>
-                    <div className="donor-avatar">{initials(d.full_name)}</div>
+                    <Avatar profile={d} name={d.full_name} size={44} className="donor-avatar" />
                     <div className="donor-info">
                         <div className="donor-name">{d.full_name} <span className="badge badge-red">{showBlood(d.blood_group)}</span></div>
                         <div className="donor-meta">

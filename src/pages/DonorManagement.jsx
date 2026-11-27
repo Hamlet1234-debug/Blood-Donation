@@ -6,6 +6,7 @@ import AdminLayout from '../components/AdminLayout'
 import Modal from '../components/Modal'
 import { showBlood } from '../lib/utils'
 import { ROUTES } from '../routes'
+import Avatar from '../components/Avatar'
 
 const PAGE_SIZE = 10
 const GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']
@@ -129,7 +130,7 @@ export default function DonorManagement() {
                     {visible.map((d, i) => (
                       <tr key={d.id}>
                         <td>{String(start + i + 1).padStart(3, '0')}</td>
-                        <td className="td-name">{d.full_name}{d.role === 'admin' && <span className="badge badge-gray" style={{ marginLeft: 6 }}>admin</span>}</td>
+                        <td className="td-name" style={{ display: 'table-cell' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}><Avatar profile={d} name={d.full_name} size={30} />{d.full_name}</span>{d.role === 'admin' && <span className="badge badge-gray" style={{ marginLeft: 6 }}>admin</span>}</td>
                         <td><span className="badge badge-red">{showBlood(d.blood_group)}</span></td>
                         <td>{d.phone}</td>
                         <td>{d.city}</td>

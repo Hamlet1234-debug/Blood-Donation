@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import DonorLayout from '../components/DonorLayout'
 import AdminLayout from '../components/AdminLayout'
 import { showBlood, initials, fmtDate, nextEligible } from '../lib/utils'
+import Avatar from '../components/Avatar'
 
 const toForm = (p) => ({
   full_name: p.full_name ?? '',
@@ -28,6 +29,7 @@ export default function MyProfile() {
   const [form, setForm] = useState(null)
   const [donations, setDonations] = useState([])
   const [busy, setBusy] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
 
   useEffect(() => {
     if (!profile) return
@@ -42,6 +44,27 @@ export default function MyProfile() {
   }
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  const uploadPhoto = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) return showToast('Please choose an image file', 'error')
+    if (file.size > 3 * 1024 * 1024) return showToast('Image must be 3 MB or smaller', 'error')
+    setPhotoBusy(true)
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
+    const path = `${user.id}/${Date.now()}.${ext}`
+    const { error: uploadError } = await supabase.storage.from('profile-photos').upload(path, file, { upsert: true, contentType: file.type })
+    if (uploadError) { setPhotoBusy(false); return showToast(uploadError.message, 'error') }
+    const { data } = supabase.storage.from('profile-photos').getPublicUrl(path)
+    const avatarUrl = `${data.publicUrl}?v=${Date.now()}`
+    const { error } = await supabase.from('profiles').update({ avatar_url: avatarUrl }).eq('user_id', user.id)
+    setPhotoBusy(false)
+    if (error) return showToast(error.message, 'error')
+    await refreshProfile()
+    showToast('Profile picture updated')
+    event.target.value = ''
+  }
+
   const elig = nextEligible(profile.last_donated)
 
   const cancel = () => { setForm(toForm(profile)); setEditing(false) }
@@ -87,7 +110,7 @@ export default function MyProfile() {
   return (
     <Layout active="my-profile">
       <div className="profile-hero">
-          <div className="profile-avatar-large">{initials(profile.full_name)}</div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}><Avatar profile={profile} size={88} className="profile-avatar-large" /><label className="btn btn-white btn-sm" style={{ cursor: photoBusy ? 'wait' : 'pointer' }}>{photoBusy ? 'Uploading...' : '📷 Change Photo'}<input type="file" accept="image/*" onChange={uploadPhoto} disabled={photoBusy} style={{ display: 'none' }} /></label></div>
           <div className="profile-hero-info">
               <h2>{profile.full_name}</h2>
               <p>Registered Blood Donor · Member since {fmtDate(profile.created_at)}</p>

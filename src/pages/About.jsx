@@ -1,10 +1,14 @@
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { ROUTES } from '../routes'
+import { useAuth } from '../context/AuthContext'
+import Avatar from '../components/Avatar'
 
 export default function About() {
   const navigate = useNavigate()
   const { showToast } = useApp()
+  const { user, profile, loading } = useAuth()
+  const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'My Account'
   const go = (page) => { navigate(ROUTES[page]); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
   return (
@@ -19,8 +23,11 @@ export default function About() {
                   <a href="#" className="active">About</a>
               </div>
               <div className="nav-btns">
-                  <button className="btn btn-outline btn-sm" onClick={() => go('login')}>Login</button>
-                  <button className="btn btn-primary btn-sm" onClick={() => go('register')}>Register as Donor</button>
+                  {user ? (
+                    <button className="btn btn-outline btn-sm" onClick={() => go('my-profile')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <span>{displayName}</span><Avatar profile={profile} name={displayName} size={30} />
+                    </button>
+                  ) : !loading && <><button className="btn btn-outline btn-sm" onClick={() => go('login')}>Login</button><button className="btn btn-primary btn-sm" onClick={() => go('register')}>Register as Donor</button></>}
               </div>
           </nav>
           <div className="about-page">
