@@ -1,4 +1,6 @@
 import { useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { ROUTES } from '../routes'
 
@@ -6,6 +8,41 @@ export default function Home() {
   const navigate = useNavigate()
   const { user, profile, loading } = useAuth()
   const isLoggedIn = !!user
+  const GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']
+  const [stats, setStats] = useState({ donors: null, groups: null, lives: null, groupCounts: {} })
+  const [statsError, setStatsError] = useState(false)
+  const loadStats = useCallback(async () => {
+    const [donorResult, groupResult, donationResult] = await Promise.all([
+      supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      supabase.from('profiles').select('blood_group').not('blood_group', 'is', null),
+      supabase.from('donations').select('id', { count: 'exact', head: true }),
+    ])
+    if (donorResult.error || groupResult.error || donationResult.error) {
+      setStatsError(true)
+      return
+    }
+    const counts = {}
+    for (const group of GROUPS) counts[group] = 0
+    for (const row of groupResult.data || []) {
+      const group = (row.blood_group || '').replace('−', '-').trim()
+      if (Object.prototype.hasOwnProperty.call(counts, group)) counts[group] += 1
+    }
+    setStats({ donors: donorResult.count ?? 0, groups: Object.values(counts).filter((n) => n > 0).length, lives: donationResult.count ?? 0, groupCounts: counts })
+    setStatsError(false)
+  }, [])
+
+  useEffect(() => {
+    loadStats()
+    // Realtime refresh when donors, donation records, or blood stock change.
+    const channel = supabase.channel('home-live-statistics')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, loadStats)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'donations' }, loadStats)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'blood_stock' }, loadStats)
+      .subscribe()
+    // Fallback refresh also keeps the dashboard current if Realtime is not enabled.
+    const interval = window.setInterval(loadStats, 30000)
+    return () => { window.clearInterval(interval); supabase.removeChannel(channel) }
+  }, [loadStats])
   const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'My Account'
   const go = (page) => { navigate(ROUTES[page]); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
@@ -37,18 +74,18 @@ export default function Home() {
           <div className="hero">
               <div className="hero-badge">Emergency Blood Donation Platform</div>
               <h1>Save a Life,<br /><span>Donate Blood</span> Today</h1>
-              <p>Find compatible blood donors instantly in your area during emergencies. Connect with 500+ registered donors across Bangladesh.</p>
+              <p>Find compatible blood donors instantly in your area during emergencies. Connect with registered donors across Bangladesh.</p>
               <div className="hero-btns">
                   <button className="btn btn-white btn-lg" onClick={() => go('search')}>Find Blood Donor</button>
                   <button className="btn btn-ghost btn-lg" onClick={() => go('register')}>Become a Donor</button>
               </div>
           </div>
           <div className="stats-bar">
-              <div className="stat-item"><div className="stat-num">512</div><div className="stat-label">Registered Donors</div></div>
+              <div className="stat-item"><div className="stat-num">{stats.donors === null ? '—' : stats.donors.toLocaleString()}</div><div className="stat-label">Registered Donors</div></div>
               <div className="stat-divider"></div>
-              <div className="stat-item"><div className="stat-num">8</div><div className="stat-label">Blood Groups Available</div></div>
+              <div className="stat-item"><div className="stat-num">{stats.groups === null ? '—' : stats.groups}</div><div className="stat-label">Blood Groups Available</div></div>
               <div className="stat-divider"></div>
-              <div className="stat-item"><div className="stat-num">247</div><div className="stat-label">Lives Saved</div></div>
+              <div className="stat-item"><div className="stat-num">{stats.lives === null ? '—' : stats.lives.toLocaleString()}</div><div className="stat-label">Lives Saved</div></div>
               <div className="stat-divider"></div>
               <div className="stat-item"><div className="stat-num">24/7</div><div className="stat-label">Emergency Support</div></div>
           </div>
@@ -63,16 +100,9 @@ export default function Home() {
           </div>
           <div className="blood-groups-section">
               <div className="section-title">All Blood Groups Available</div>
-              <div className="section-sub">Click any blood group to find available donors instantly</div>
+              <div className="section-sub">Live donor counts by blood group · Automatically refreshes when records change</div>
               <div className="blood-groups-grid">
-                  <div className="blood-group-card" onClick={() => go('search')}><div className="bg-type">A+</div><div className="bg-label">142 donors</div></div>
-                  <div className="blood-group-card" onClick={() => go('search')}><div className="bg-type">A−</div><div className="bg-label">28 donors</div></div>
-                  <div className="blood-group-card" onClick={() => go('search')}><div className="bg-type">B+</div><div className="bg-label">98 donors</div></div>
-                  <div className="blood-group-card" onClick={() => go('search')}><div className="bg-type">B−</div><div className="bg-label">19 donors</div></div>
-                  <div className="blood-group-card" onClick={() => go('search')}><div className="bg-type">O+</div><div className="bg-label">167 donors</div></div>
-                  <div className="blood-group-card" onClick={() => go('search')}><div className="bg-type">O−</div><div className="bg-label">31 donors</div></div>
-                  <div className="blood-group-card" onClick={() => go('search')}><div className="bg-type">AB+</div><div className="bg-label">22 donors</div></div>
-                  <div className="blood-group-card" onClick={() => go('search')}><div className="bg-type">AB−</div><div className="bg-label">5 donors</div></div>
+                  {GROUPS.map((group) => <div className="blood-group-card" key={group} onClick={() => go('search')}><div className="bg-type">{group.replace('-', '−')}</div><div className="bg-label">{stats.groupCounts[group] === undefined ? '—' : `${stats.groupCounts[group]} donors`}</div></div>)}
               </div>
           </div>
           <div className="emergency-banner">
